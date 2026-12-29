@@ -1,18 +1,22 @@
 use assert_cmd::Command;
+use assert_cmd::cargo::cargo_bin_cmd;
 use predicates::prelude::*;
 use std::path::Path;
 
 fn run_fixture(name: &str) -> Command {
-    let mut cmd = Command::cargo_bin(env!("CARGO_PKG_NAME")).unwrap();
-    cmd.arg("run")
-        .arg(Path::new(env!("CARGO_MANIFEST_DIR")).join("tests").join(name));
+    let mut cmd = cargo_bin_cmd!("killswitch");
+    cmd.arg("run").arg(
+        Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("tests")
+            .join(name),
+    );
     cmd
 }
 
 #[test]
 fn test_cli_help_output() {
     // Automatically finds the binary named in your Cargo.toml
-    let mut cmd = Command::cargo_bin(env!("CARGO_PKG_NAME")).unwrap();
+    let mut cmd = cargo_bin_cmd!("killswitch");
 
     cmd.arg("--help")
         .assert()
@@ -22,7 +26,7 @@ fn test_cli_help_output() {
 
 #[test]
 fn test_cli_handles_errors() {
-    let mut cmd = Command::cargo_bin(env!("CARGO_PKG_NAME")).unwrap();
+    let mut cmd = cargo_bin_cmd!("killswitch");
 
     cmd.arg("--bad-flag")
         .assert()
@@ -34,8 +38,7 @@ fn test_cli_handles_errors() {
 fn test_cli_fahrenheit() {
     let mut cmd = run_fixture("fahrenheit.ks");
 
-    cmd
-        .write_stdin("23\n")
+    cmd.write_stdin("23\n")
         .assert()
         .success()
         .stdout(predicate::eq("73.4"));
@@ -45,8 +48,7 @@ fn test_cli_fahrenheit() {
 fn test_cli_factorial() {
     let mut cmd = run_fixture("factorial.ks");
 
-    cmd
-        .write_stdin("11\n")
+    cmd.write_stdin("11\n")
         .assert()
         .success()
         .stdout(predicate::eq("39916800"));
@@ -58,8 +60,7 @@ fn test_cli_fizzbuzz() {
 
     let payload = include_bytes!("fizzbuzz_output.txt");
 
-    cmd
-        .assert()
+    cmd.assert()
         .success()
         .stdout(predicate::eq(payload.as_slice()));
 }
@@ -68,15 +69,11 @@ fn test_cli_fizzbuzz() {
 fn test_cli_greeting() {
     let mut cmd = run_fixture("greeting.ks");
 
-    cmd
-        .write_stdin("Alice\n32\n")
-        .assert()
-        .success()
-        .stdout(
-            predicate::str::contains("Hello")
-                .and(predicate::str::contains("Alice"))
-                .and(predicate::str::contains("32")),
-        );
+    cmd.write_stdin("Alice\n32\n").assert().success().stdout(
+        predicate::str::contains("Hello")
+            .and(predicate::str::contains("Alice"))
+            .and(predicate::str::contains("32")),
+    );
 }
 
 #[test]
@@ -104,7 +101,7 @@ fn test_cli_max() {
 
 #[test]
 fn test_cli_anagram() {
-    let cmd = || Command::cargo_bin(env!("CARGO_PKG_NAME")).unwrap();
+    let cmd = || cargo_bin_cmd!("killswitch");
 
     cmd()
         .args(vec!["anagram", "testt", "tsett"])
@@ -123,20 +120,14 @@ fn test_cli_anagram() {
 fn test_cli_error_multiply() {
     let mut cmd = run_fixture("error_multiply.ks");
 
-    cmd
-        .assert()
-        .failure()
-        .stdout(predicate::str::contains(
-            "Invalid func call, need an anagram of multiply",
-        ));
+    cmd.assert().failure().stdout(predicate::str::contains(
+        "Invalid func call, need an anagram of multiply",
+    ));
 }
 
 #[test]
 fn test_cli_promo() {
     let mut cmd = run_fixture("promo.ks");
 
-    cmd
-        .assert()
-        .success()
-        .stdout(predicate::eq("Hello World"));
+    cmd.assert().success().stdout(predicate::eq("Hello World"));
 }
